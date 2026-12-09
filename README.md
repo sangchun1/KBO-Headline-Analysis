@@ -1,6 +1,6 @@
 # 2026 KBO News Headline Analysis
 
-This project collects KBO news headlines from Naver Sports for January through November 2026 and produces monthly word clouds and keyword trends. A keyword's monthly share is the number of collected articles whose headlines contain it divided by the total number of articles collected that month. The collection script adapts the Selenium approach used in an [earlier Naver News crawler](https://github.com/sangchun1/News_Bias_Analysis/tree/main/crawling).
+This project collects KBO news headlines from Naver Sports for January through November 2026 and produces monthly word clouds, article counts, and optional keyword trends. A keyword's monthly share is the number of collected articles whose headlines contain it divided by the total number of articles collected that month. The collection script adapts the Selenium approach used in an [earlier Naver News crawler](https://github.com/sangchun1/News_Bias_Analysis/tree/main/crawling).
 
 ## Usage
 
@@ -13,3 +13,9 @@ python analyze.py --font "/path/to/NanumGothic.ttf"
 ```
 
 To test collection for a single day, run `python collect.py --start 2026-11-30 --end 2026-11-30`. Daily CSV files are saved in `data/daily/`. Charts and tables are saved in `outputs/`.
+
+`monthly_article_counts.png` shows the number of collected articles per month after deduplication by URL. To generate `keyword_trends.png`, pass terms such as `--keywords FA 부상` to `analyze.py`.
+
+Edit `data/wordcloud_colormaps.json` to set the Matplotlib colormap for each calendar month (`01` through `12`).
+
+The analysis skips Korean particles, endings, standalone numbers, and tokens containing only punctuation or symbols. Korean verbs and adjectives are counted in dictionary form, and attached derivational affixes are combined with their stems. To also exclude custom stopwords, put one term per line in `data/stopwords.txt` and pass `--use-stopwords` to `analyze.py`.
