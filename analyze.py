@@ -194,17 +194,13 @@ def main():
     for month in months:
         frequencies = counts[month]
         if frequencies:
-            cloud_terms = frequencies.most_common(80)
-            print(f"{month} 워드클라우드 생성 시작 (상위 키워드 {len(cloud_terms):,}개)", flush=True)
+            print(f"{month} 워드클라우드 생성 시작 (키워드 {len(frequencies):,}개)", flush=True)
             palette = colormaps[month_colormaps[month[-2:]]]
             # Skip the palest shades to keep words readable on white.
             ink_colors = ListedColormap([palette(0.55 + 0.45 * step / 63) for step in range(64)])
-            cloud = WordCloud(
-                font_path=str(args.font), width=1200, height=720, scale=2,
-                background_color="white", random_state=42, colormap=ink_colors,
-                prefer_horizontal=1.0, margin=12, min_font_size=22, max_font_size=135,
-            )
-            cloud.generate_from_frequencies(dict(cloud_terms))
+            cloud = WordCloud(font_path=str(args.font), width=1000, height=600,
+                              background_color="white", random_state=42, colormap=ink_colors)
+            cloud.generate_from_frequencies(dict(sorted(frequencies.items())))
             cloud_path = args.out / f"wordcloud_{month}.png"
             cloud.to_file(str(cloud_path))
             print(f"{month} 워드클라우드 저장 완료 → {cloud_path}", flush=True)
