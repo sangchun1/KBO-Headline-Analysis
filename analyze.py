@@ -1,6 +1,6 @@
 import argparse
 import csv
-import json
+# import json
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -44,12 +44,15 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", type=Path, default=Path("data/daily"))
     parser.add_argument("--out", type=Path, default=Path("outputs"))
-    parser.add_argument("--font", type=Path, required=True)
-    parser.add_argument("--use-stopwords", action="store_true", help="Exclude terms in data/stopwords.txt.")
+    # parser.add_argument("--font", type=Path, required=True)
+    parser.add_argument(
+        "--use-stopwords", action=argparse.BooleanOptionalAction, default=True,
+        help="Exclude terms in data/stopwords.txt (enabled by default).",
+    )
     parser.add_argument("--keywords", nargs="+", default=[], help="Keywords to plot in the trend chart.")
     args = parser.parse_args()
-    if not args.font.is_file():
-        parser.error("--font에 실제 한글 폰트 경로를 지정하세요.")
+    # if not args.font.is_file():
+        # parser.error("--font에 실제 한글 폰트 경로를 지정하세요.")
     paths = sorted(args.data.glob("*.csv"))
     if not paths:
         parser.error("수집된 일별 CSV가 없습니다.")
@@ -66,23 +69,23 @@ def main():
         except (OSError, UnicodeError) as error:
             parser.error(f"Unable to read stopwords from {stopwords_path} ({error})")
     from kiwipiepy import Kiwi
-    from matplotlib import colormaps, pyplot as plt
-    from matplotlib.colors import ListedColormap
-    from matplotlib.font_manager import FontProperties
-    from wordcloud import WordCloud
+    # from matplotlib import colormaps, pyplot as plt
+    # from matplotlib.colors import ListedColormap
+    # from matplotlib.font_manager import FontProperties
+    # from wordcloud import WordCloud
 
-    colormaps_path = config_dir / "wordcloud_colormaps.json"
-    try:
-        month_colormaps = json.loads(colormaps_path.read_text(encoding="utf-8-sig"))
-    except (OSError, UnicodeError, json.JSONDecodeError) as error:
-        parser.error(f"Unable to read colormaps from {colormaps_path} ({error})")
-    if not isinstance(month_colormaps, dict):
-        parser.error(f"{colormaps_path} must map month numbers to colormap names.")
-    for month_number in range(1, 13):
-        key = f"{month_number:02d}"
-        name = month_colormaps.get(key)
-        if not isinstance(name, str) or name not in colormaps:
-            parser.error(f"Invalid or missing colormap for month {key} in {colormaps_path}.")
+    # colormaps_path = config_dir / "wordcloud_colormaps.json"
+    # try:
+        # month_colormaps = json.loads(colormaps_path.read_text(encoding="utf-8-sig"))
+    # except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        # parser.error(f"Unable to read colormaps from {colormaps_path} ({error})")
+    # if not isinstance(month_colormaps, dict):
+        # parser.error(f"{colormaps_path} must map month numbers to colormap names.")
+    # for month_number in range(1, 13):
+        # key = f"{month_number:02d}"
+        # name = month_colormaps.get(key)
+        # if not isinstance(name, str) or name not in colormaps:
+            # parser.error(f"Invalid or missing colormap for month {key} in {colormaps_path}.")
 
     kiwi = Kiwi()
     seen = set()
@@ -112,36 +115,36 @@ def main():
             for word in sorted(terms, key=lambda word: (-frequencies[word], word)):
                 writer.writerow([month, word, frequencies[word], totals[month],
                                  frequencies[word] / totals[month]])
-            if frequencies:
-                palette = colormaps[month_colormaps[month[-2:]]]
-                # Skip the palest shades to keep words readable on white.
-                ink_colors = ListedColormap([palette(0.45 + 0.55 * step / 63) for step in range(64)])
-                cloud = WordCloud(font_path=str(args.font), width=1000, height=600,
-                                  background_color="white", random_state=42, colormap=ink_colors)
-                cloud.generate_from_frequencies(dict(sorted(frequencies.items())))
-                cloud.to_file(str(args.out / f"wordcloud_{month}.png"))
+            # if frequencies:
+                # palette = colormaps[month_colormaps[month[-2:]]]
+                # # Skip the palest shades to keep words readable on white.
+                # ink_colors = ListedColormap([palette(0.45 + 0.55 * step / 63) for step in range(64)])
+                # cloud = WordCloud(font_path=str(args.font), width=1000, height=600,
+                                  # background_color="white", random_state=42, colormap=ink_colors)
+                # cloud.generate_from_frequencies(dict(sorted(frequencies.items())))
+                # cloud.to_file(str(args.out / f"wordcloud_{month}.png"))
 
-    fig, ax = plt.subplots(figsize=(10, 4))
-    ax.bar(months, [totals[month] for month in months])
-    ax.set_ylabel("Collected articles")
-    ax.tick_params(axis="x", labelrotation=45)
-    fig.tight_layout()
-    fig.savefig(args.out / "monthly_article_counts.png", dpi=150)
-    plt.close(fig)
+    # fig, ax = plt.subplots(figsize=(10, 4))
+    # ax.bar(months, [totals[month] for month in months])
+    # ax.set_ylabel("Collected articles")
+    # ax.tick_params(axis="x", labelrotation=45)
+    # fig.tight_layout()
+    # fig.savefig(args.out / "monthly_article_counts.png", dpi=150)
+    # plt.close(fig)
 
-    if not keywords:
-        return
+    # if not keywords:
+        # return
 
-    fig, ax = plt.subplots(figsize=(10, 4))
-    for word in keywords:
-        shares = [100 * counts[month][word] / totals[month] for month in months]
-        ax.plot(months, shares, marker="o", label=word)
-    ax.set_ylabel("Share of articles (%)")
-    ax.tick_params(axis="x", labelrotation=45)
-    ax.legend(prop=FontProperties(fname=str(args.font)))
-    fig.tight_layout()
-    fig.savefig(args.out / "keyword_trends.png", dpi=150)
-    plt.close(fig)
+    # fig, ax = plt.subplots(figsize=(10, 4))
+    # for word in keywords:
+        # shares = [100 * counts[month][word] / totals[month] for month in months]
+        # ax.plot(months, shares, marker="o", label=word)
+    # ax.set_ylabel("Share of articles (%)")
+    # ax.tick_params(axis="x", labelrotation=45)
+    # ax.legend(prop=FontProperties(fname=str(args.font)))
+    # fig.tight_layout()
+    # fig.savefig(args.out / "keyword_trends.png", dpi=150)
+    # plt.close(fig)
 
 
 if __name__ == "__main__":

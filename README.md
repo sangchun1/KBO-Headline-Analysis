@@ -18,4 +18,4 @@ To test collection for a single day, run `python collect.py --start 2026-11-30 -
 
 Edit `data/wordcloud_colormaps.json` to set the Matplotlib colormap for each calendar month (`01` through `12`).
 
-The analysis skips Korean particles, endings, standalone numbers, and tokens containing only punctuation or symbols. Korean verbs and adjectives are counted in dictionary form, and attached derivational affixes are combined with their stems. To also exclude custom stopwords, put one term per line in `data/stopwords.txt` and pass `--use-stopwords` to `analyze.py`.
+The analysis skips Korean particles, endings, standalone numbers, and tokens containing only punctuation or symbols. Korean verbs and adjectives are counted in dictionary form, and attached derivational affixes are combined with their stems. The analysis excludes terms listed in `data/stopwords.txt` by default. Pass `--no-use-stopwords` to analyze without the stopword list.
