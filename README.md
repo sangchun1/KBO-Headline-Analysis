@@ -12,4 +12,4 @@ python collect.py
 python analyze.py --font "/path/to/NanumGothic.ttf"
 ```
 
-하루만 시험하려면 `python collect.py --start 2026-11-30 --end 2026-11-30`을 실행하세요. 완료한 날짜의 CSV는 `data/daily/`에 저장되며, 다시 실행하면 이어서 수집합니다. 그래프와 표는 `outputs/`에 저장됩니다.
+하루만 시험하려면 `python collect.py --start 2026-11-30 --end 2026-11-30`을 실행하세요. 날짜별 CSV는 `data/daily/`에 저장됩니다. 그래프와 표는 `outputs/`에 저장됩니다.

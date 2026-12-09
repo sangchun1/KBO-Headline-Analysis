@@ -1,12 +1,17 @@
 import argparse
-import csv
 import time
 from datetime import date, timedelta
 from pathlib import Path
 
+import pandas as pd
 from selenium import webdriver
-from selenium.common.exceptions import StaleElementReferenceException
+from selenium.common.exceptions import (
+    ElementClickInterceptedException,
+    StaleElementReferenceException,
+    TimeoutException,
+)
 from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 NEWS = "https://m.sports.naver.com/kbaseball/news"
@@ -18,18 +23,36 @@ FIELDS = ("date", "title", "press", "url")
 def collect_day(driver, day):
     driver.get(f"{NEWS}?sectionId=kbo&sort=latest&date={day:%Y%m%d}&isPhoto=N")
     wait = WebDriverWait(driver, 20, ignored_exceptions=(StaleElementReferenceException,))
-    cards = wait.until(lambda d: d.find_elements(By.CSS_SELECTOR, CARD))
-    while True:
-        button = next((item for item in driver.find_elements(By.CSS_SELECTOR, MORE)
-                       if item.is_displayed()), None)
-        if button is None:
-            break
-        wait.until(lambda _: button.is_enabled())
-        time.sleep(1)
+    more = (By.CSS_SELECTOR, MORE)
+
+    def loaded_cards(previous_count):
+        def find_cards(browser):
+            cards = browser.find_elements(By.CSS_SELECTOR, CARD)
+            return cards if len(cards) > previous_count else False
+
+        return wait.until(find_cards, message=f"기사 카드가 {previous_count}개에서 늘지 않았습니다.")
+
+    def click_more(browser):
+        button = EC.element_to_be_clickable(more)(browser)
+        if not button:
+            return False
+        browser.execute_script("arguments[0].scrollIntoView({block: 'center'});", button)
         button.click()
-        previous_count = len(cards)
-        wait.until(lambda d: len(d.find_elements(By.CSS_SELECTOR, CARD)) > previous_count)
-        cards = driver.find_elements(By.CSS_SELECTOR, CARD)
+        return True
+
+    cards = loaded_cards(0)
+    while True:
+        try:
+            WebDriverWait(driver, 5, ignored_exceptions=(StaleElementReferenceException,)).until(
+                EC.visibility_of_element_located(more)
+            )
+        except TimeoutException:
+            break
+        WebDriverWait(
+            driver, 20,
+            ignored_exceptions=(StaleElementReferenceException, ElementClickInterceptedException),
+        ).until(click_more, message="더 보기 버튼을 클릭하지 못했습니다.")
+        cards = loaded_cards(len(cards))
 
     rows = {}
     for card in cards:
@@ -51,26 +74,31 @@ def main():
     if args.end < args.start:
         parser.error("--end는 --start와 같거나 이후여야 합니다.")
     args.out.mkdir(parents=True, exist_ok=True)
-    with webdriver.Chrome() as driver:
+    options = webdriver.ChromeOptions()
+    options.add_argument("--headless=new")
+    options.add_experimental_option("mobileEmulation", {"deviceName": "iPhone 12 Pro"})
+    day_count = (args.end - args.start).days + 1
+    total_rows = 0
+    with webdriver.Chrome(options=options) as driver:
         driver.set_page_load_timeout(45)
-        day_count = (args.end - args.start).days + 1
         for offset in range(day_count):
             day = args.start + timedelta(days=offset)
             path = args.out / f"{day}.csv"
-            if path.exists():
-                continue
+            progress = f"[{offset + 1}/{day_count}] {day}"
+            print(f"{progress} 수집 시작", flush=True)
             try:
                 rows = list(collect_day(driver, day))
             except Exception as error:
                 raise RuntimeError(f"{day} 목록을 확인할 수 없어 중단했습니다.") from error
             temporary = path.with_suffix(".tmp")
-            with temporary.open("w", encoding="utf-8-sig", newline="") as stream:
-                writer = csv.DictWriter(stream, FIELDS)
-                writer.writeheader()
-                writer.writerows(rows)
+            pd.DataFrame(rows, columns=FIELDS).to_csv(
+                temporary, index=False, encoding="utf-8-sig", lineterminator="\r\n"
+            )
             temporary.replace(path)
-            print(f"{day} {len(rows)}건", flush=True)
+            total_rows += len(rows)
+            print(f"{progress} 수집 종료 ({len(rows):,}건, 누적 {total_rows:,}건)", flush=True)
             time.sleep(1)
+    print(f"전체 수집 완료 ({day_count:,}일, 총 {total_rows:,}건)", flush=True)
 
 
 if __name__ == "__main__":
