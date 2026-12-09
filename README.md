@@ -9,12 +9,16 @@ Requires Python 3.10 or later, Chrome, and a font file that supports Korean.
 ```bash
 python -m pip install -r requirements.txt
 python collect.py
-python analyze.py --font "/path/to/NanumGothic.ttf"
+python analyze.py
 ```
+
+On Windows, analysis uses Malgun Gothic by default. To use another font or run on a system without Malgun Gothic, pass `--font "/path/to/NanumGothic.ttf"`.
 
 To test collection for a single day, run `python collect.py --start 2026-11-30 --end 2026-11-30`. Daily CSV files are saved in `data/daily/`. Charts and tables are saved in `outputs/`.
 
 `monthly_article_counts.png` shows the number of collected articles per month after deduplication by URL. To generate `keyword_trends.png`, pass terms such as `--keywords FA 부상` to `analyze.py`.
+
+If `monthly_keywords.csv` already exists in the output directory, the analysis reuses it to generate the charts. Use a different `--out` directory to recalculate from daily CSVs with new data or filtering options.
 
 Edit `data/wordcloud_colormaps.json` to set the Matplotlib colormap for each calendar month (`01` through `12`).
 
