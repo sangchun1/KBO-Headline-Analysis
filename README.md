@@ -12,7 +12,7 @@ python collect.py
 python analyze.py
 ```
 
-On Windows, analysis uses Malgun Gothic by default. To use another font or run on a system without Malgun Gothic, pass `--font "/path/to/NanumGothic.ttf"`.
+On Windows, analysis uses Malgun Gothic Bold by default. To use another font or run on a system without Malgun Gothic Bold, pass `--font "/path/to/NanumGothic.ttf"`.
 
 To test collection for a single day, run `python collect.py --start 2026-11-30 --end 2026-11-30`. Daily CSV files are saved in `data/daily/`. Charts and tables are saved in `outputs/`.
 

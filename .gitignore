@@ -3,4 +3,5 @@ __pycache__/
 /data/*
 !/data/stopwords.txt
 !/data/wordcloud_colormaps.json
-outputs/
+/outputs/*
+!/outputs/*.png
