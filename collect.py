@@ -1,6 +1,5 @@
 import argparse
 import time
-import sys
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -14,7 +13,6 @@ from selenium.common.exceptions import (
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
-from tqdm import tqdm
 
 NEWS = "https://m.sports.naver.com/kbaseball/news"
 CARD = 'a[class*="NewsItem_link_news__"][href*="/article/"]'
@@ -83,11 +81,11 @@ def main():
     total_rows = 0
     with webdriver.Chrome(options=options) as driver:
         driver.set_page_load_timeout(45)
-        for offset in tqdm(range(day_count), desc="Collecting", unit="day", file=sys.stdout):
+        for offset in range(day_count):
             day = args.start + timedelta(days=offset)
             path = args.out / f"{day}.csv"
             progress = f"[{offset + 1}/{day_count}] {day}"
-            tqdm.write(f"{progress} 수집 시작")
+            print(f"{progress} 수집 시작", flush=True)
             try:
                 rows = list(collect_day(driver, day))
             except Exception as error:
@@ -98,7 +96,7 @@ def main():
             )
             temporary.replace(path)
             total_rows += len(rows)
-            tqdm.write(f"{progress} 수집 종료 ({len(rows):,}건, 누적 {total_rows:,}건)")
+            print(f"{progress} 수집 종료 ({len(rows):,}건, 누적 {total_rows:,}건)", flush=True)
             time.sleep(1)
     print(f"전체 수집 완료 ({day_count:,}일, 총 {total_rows:,}건)", flush=True)
 
