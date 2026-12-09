@@ -25,12 +25,16 @@ def collect_day(driver, day):
     wait = WebDriverWait(driver, 20, ignored_exceptions=(StaleElementReferenceException,))
     more = (By.CSS_SELECTOR, MORE)
 
-    def loaded_cards(previous_count):
-        def find_cards(browser):
-            cards = browser.find_elements(By.CSS_SELECTOR, CARD)
-            return cards if len(cards) > previous_count else False
+    def loaded_page(previous_count):
+        def find_page(browser):
+            count, has_more = browser.execute_script(
+                "return [document.querySelectorAll(arguments[0]).length, "
+                "document.querySelector(arguments[1]) !== null];",
+                CARD, MORE,
+            )
+            return (count, has_more) if count > previous_count else False
 
-        return wait.until(find_cards, message=f"기사 카드가 {previous_count}개에서 늘지 않았습니다.")
+        return wait.until(find_page, message=f"기사 카드가 {previous_count}개에서 늘지 않았습니다.")
 
     def click_more(browser):
         button = EC.element_to_be_clickable(more)(browser)
@@ -40,25 +44,34 @@ def collect_day(driver, day):
         button.click()
         return True
 
-    cards = loaded_cards(0)
-    while True:
+    count, has_more = loaded_page(0)
+    if not has_more:
         try:
             WebDriverWait(driver, 5, ignored_exceptions=(StaleElementReferenceException,)).until(
                 EC.visibility_of_element_located(more)
             )
+            has_more = True
         except TimeoutException:
-            break
+            pass
+    while has_more:
         WebDriverWait(
             driver, 20,
             ignored_exceptions=(StaleElementReferenceException, ElementClickInterceptedException),
         ).until(click_more, message="더 보기 버튼을 클릭하지 못했습니다.")
-        cards = loaded_cards(len(cards))
+        count, has_more = loaded_page(count)
 
+    cards = driver.execute_script(
+        """
+        return Array.from(document.querySelectorAll(arguments[0]), card => [
+            card.href.split('?')[0],
+            card.querySelector('[class*="NewsItem_title__"]')?.innerText.trim(),
+            card.querySelector('[class*="NewsItem_press__"]')?.innerText.trim(),
+        ]);
+        """,
+        CARD,
+    )
     rows = {}
-    for card in cards:
-        url = card.get_attribute("href").split("?")[0]
-        title = card.find_element(By.CSS_SELECTOR, '[class*="NewsItem_title__"]').text.strip()
-        press = card.find_element(By.CSS_SELECTOR, '[class*="NewsItem_press__"]').text.strip()
+    for url, title, press in cards:
         if not title or not press:
             raise ValueError(f"제목 또는 언론사가 비어 있습니다. {url}")
         rows[url] = dict(date=day.isoformat(), title=title, press=press, url=url)
