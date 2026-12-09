@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def get_terms(title, kiwi):
-    # [잠실=...] 같은 머리말을 제거하고 영문 표기를 통일한다.
+    # Remove leading bracketed datelines such as [잠실=...] and normalize English terms to uppercase.
     title = re.sub(r"^\s*(\[[^\]]+\]\s*)+", "", title)
     stopwords = {"KBO", "리그", "프로야구", "야구", "기자", "사진", "영상"}
     return {

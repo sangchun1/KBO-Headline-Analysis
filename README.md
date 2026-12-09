@@ -1,10 +1,10 @@
-# 2026 KBO 뉴스 제목 분석
+# 2026 KBO News Headline Analysis
 
-네이버 스포츠의 KBO 뉴스 제목을 2026년 1~11월 동안 수집해 월별 워드클라우드와 키워드 추이를 만듭니다. 키워드 비율은 해당 단어가 나온 기사 수를 그달 전체 수집 기사 수로 나눈 값입니다. 수집은 [기존 네이버 뉴스 크롤러](https://github.com/sangchun1/News_Bias_Analysis/tree/main/crawling)의 Selenium 방식을 참고했습니다.
+This project collects KBO news headlines from Naver Sports for January through November 2026 and produces monthly word clouds and keyword trends. A keyword's monthly share is the number of collected articles whose headlines contain it divided by the total number of articles collected that month. The collection script adapts the Selenium approach used in an [earlier Naver News crawler](https://github.com/sangchun1/News_Bias_Analysis/tree/main/crawling).
 
-## 실행
+## Usage
 
-Python 3.10 이상, Chrome, 한글 폰트 파일이 필요합니다.
+Requires Python 3.10 or later, Chrome, and a font file that supports Korean.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -12,4 +12,4 @@ python collect.py
 python analyze.py --font "/path/to/NanumGothic.ttf"
 ```
 
-하루만 시험하려면 `python collect.py --start 2026-11-30 --end 2026-11-30`을 실행하세요. 날짜별 CSV는 `data/daily/`에 저장됩니다. 그래프와 표는 `outputs/`에 저장됩니다.
+To test collection for a single day, run `python collect.py --start 2026-11-30 --end 2026-11-30`. Daily CSV files are saved in `data/daily/`. Charts and tables are saved in `outputs/`.
