@@ -10,6 +10,7 @@ from tempfile import NamedTemporaryFile
 
 PREDICATES = {"VV", "VA", "VX", "VCP", "VCN", "XSV", "XSA"}
 SUFFIXES = {"XSN", "XSV", "XSA", "XSM"}
+WORDCLOUD_SEED = 42
 MEDIA_SUFFIX = re.compile(
     r"(?:\s*\[(?:오!\s*쎈[^\[\]]*|(?:MD|SS|MK|SC)(?:\s*[가-힣][^\[\]]*)?|"
     r"스경\s*[xX]\s*현장|(?:잠실|대전|인천|광주|부산|대구|고척|수원|창원|울산|사직|문학)\s+현장)\])+\s*$"
@@ -199,7 +200,7 @@ def main():
             # Skip the palest shades to keep words readable on white.
             ink_colors = ListedColormap([palette(0.55 + 0.45 * step / 63) for step in range(64)])
             cloud = WordCloud(font_path=str(args.font), width=1000, height=600,
-                              background_color="white", random_state=42, colormap=ink_colors)
+                              background_color="white", random_state=WORDCLOUD_SEED, colormap=ink_colors)
             cloud.generate_from_frequencies(dict(sorted(frequencies.items())))
             cloud_path = args.out / f"wordcloud_{month}.png"
             cloud.to_file(str(cloud_path))
