@@ -150,18 +150,34 @@ def main():
                         help="Path to a Korean font file (defaults to Malgun Gothic Bold on Windows).")
     parser.add_argument(
         "--use-stopwords", action=argparse.BooleanOptionalAction, default=True,
-        help="Exclude terms in data/stopwords.txt (enabled by default).",
+        help="Exclude terms in assets/stopwords.txt (enabled by default).",
     )
     parser.add_argument("--keywords", nargs="+", default=[], help="Keywords to plot in the trend chart.")
     parser.add_argument("--keep-pronouns", action="store_true", help="Include pronouns in the analysis.")
+    parser.add_argument("--mask", type=Path, help="Word cloud mask image. White pixels are left empty.")
     args = parser.parse_args()
     if args.font is None or not args.font.is_file():
         parser.error("--font에 실제 한글 폰트 경로를 지정하세요.")
-    config_dir = Path(__file__).resolve().parent / "data"
+    config_dir = Path(__file__).resolve().parent / "assets"
     from matplotlib import colormaps, pyplot as plt
     from matplotlib.colors import ListedColormap
     from matplotlib.font_manager import FontProperties
     from wordcloud import WordCloud
+
+    mask = None
+    mask_suffix = ""
+    if args.mask is not None:
+        from numpy import asarray
+        from PIL import Image
+
+        try:
+            with Image.open(args.mask) as image:
+                mask = asarray(image.convert("L"))
+        except OSError as error:
+            parser.error(f"Unable to read mask from {args.mask} ({error})")
+        if (mask == 255).all():
+            parser.error(f"Mask {args.mask} has no area available for words.")
+        mask_suffix = f"_{args.mask.stem}"
 
     colormaps_path = config_dir / "wordcloud_colormaps.json"
     try:
@@ -200,9 +216,10 @@ def main():
             # Skip the palest shades to keep words readable on white.
             ink_colors = ListedColormap([palette(0.55 + 0.45 * step / 63) for step in range(64)])
             cloud = WordCloud(font_path=str(args.font), width=1000, height=600,
-                              background_color="white", random_state=WORDCLOUD_SEED, colormap=ink_colors)
+                              background_color="white", random_state=WORDCLOUD_SEED,
+                              colormap=ink_colors, mask=mask)
             cloud.generate_from_frequencies(dict(sorted(frequencies.items())))
-            cloud_path = args.out / f"wordcloud_{month}.png"
+            cloud_path = args.out / f"wordcloud_{month}{mask_suffix}.png"
             cloud.to_file(str(cloud_path))
             print(f"{month} 워드클라우드 저장 완료 → {cloud_path}", flush=True)
 
@@ -229,7 +246,8 @@ def main():
     ax.tick_params(axis="x", labelrotation=45)
     ax.legend(prop=FontProperties(fname=str(args.font)))
     fig.tight_layout()
-    trends_path = args.out / "keyword_trends.png"
+    filename_keywords = "_".join(re.sub(r"[^\w-]+", "_", word) for word in keywords)
+    trends_path = args.out / f"keyword_trends_{filename_keywords}.png"
     fig.savefig(trends_path, dpi=150)
     plt.close(fig)
     print(f"키워드 추이 그래프 저장 완료 → {trends_path}", flush=True)
