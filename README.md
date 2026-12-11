@@ -1,45 +1,25 @@
 # 2026 KBO News Headline Analysis
 
-Collect KBO headlines from Naver Sports and explore how coverage changes month by month through word clouds, article counts, and keyword trends. The default collection period is January through November 2026.
+A Python project that examines how Naver Sports headline coverage shifted across the 10 KBO teams from January through November 2026. It analyzes 120,665 unique articles using monthly article counts, baseball-shaped word clouds, and team mention rates.
 
-## Quick start
+## Run locally
 
-Use Python 3.10 or later and Chrome. On Windows, the analysis uses Malgun Gothic Bold by default. Use `--font` to specify another Korean font or to run on a system without Malgun Gothic Bold.
+Use Python 3.10 or later and Chrome. On Windows, the visualizations use Malgun Gothic Bold by default. Use `--font` to specify a Korean font on other systems.
 
 ```bash
 python -m pip install -r requirements.txt
 python collect.py
-python analyze.py
+python analyze.py --mask assets/baseball_mask.png --keywords KT 삼성 KIA LG 두산 SSG NC 롯데 한화 키움
 ```
 
-`collect.py` saves one CSV per day in `data/daily/`. To try collection for one day, run `python collect.py --start 2026-11-30 --end 2026-11-30`.
+The collector saves daily CSVs in `data/daily/`. The analysis saves `monthly_keywords.csv` and the figures in `outputs/`. If the monthly CSV already exists, it is reused. To recompute the analysis from daily files, select a new output directory with `--out`.
 
 ## Results
 
-Files are saved in `outputs/` by default.
+- [Monthly article counts](outputs/monthly_article_counts.png)
+- [Baseball-shaped word cloud example](outputs/wordcloud_2026-10_baseball_mask.png)
+- [Monthly headline mentions by team](outputs/keyword_trends_KT_삼성_KIA_LG_두산_SSG_NC_롯데_한화_키움.png)
 
-| File | What it shows |
-| --- | --- |
-| `monthly_keywords.csv` | Monthly article counts and shares for each keyword |
-| `monthly_article_counts.png` | Monthly article totals after deduplication by URL |
-| `wordcloud_YYYY-MM.png` | Monthly keywords sized by the number of headlines containing them |
-| `keyword_trends_FA_부상.png` | Example trend chart generated with `--keywords FA 부상` |
+Each keyword counts once per headline. Its monthly mention rate is the share of unique articles whose headlines contain that keyword. A headline can mention multiple teams.
 
-If `monthly_keywords.csv` already exists in the output directory, the script uses it to render the charts. To recalculate after collecting new articles or changing filters, use a fresh directory such as `--out outputs/fresh`.
-
-## Customize the analysis
-
-```bash
-python analyze.py --keywords 캠프 WBC PO KS FA --mask assets/baseball_mask.png
-```
-
-- `--keywords` sets the terms for the optional trend chart. The selected terms appear in its filename.
-- `--mask` shapes the word clouds. White pixels are left empty, and the mask name is added to each filename, as in `wordcloud_2026-01_baseball_mask.png`.
-- Edit `assets/wordcloud_colormaps.json` to change the color for any month (`01` through `12`).
-- Edit `assets/stopwords.txt` to change the stopword list. Use `--no-use-stopwords` to disable it or `--keep-pronouns` to include pronouns.
-
-## How keywords are counted
-
-Each keyword counts once per headline. Its monthly share is the number of headlines containing it divided by the total number of unique articles collected that month. The analysis removes recognized media tags and numeric expressions such as `4위` and `30G`, preserves terms such as `1군` and `2군`, and converts Korean verbs and adjectives to dictionary form.
-
-The collection script adapts the Selenium approach from an earlier project. [Naver News crawler](https://github.com/sangchun1/News_Bias_Analysis/tree/main/crawling)
+Data comes from [Naver Sports KBO News](https://m.sports.naver.com/kbaseball/news). The collector adapts the Selenium approach from an [earlier Naver News crawler](https://github.com/sangchun1/News_Bias_Analysis/tree/main/crawling).
