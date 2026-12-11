@@ -141,6 +141,7 @@ def write_monthly_keywords(path, totals, counts, keywords):
 
 
 def main():
+    config_dir = Path(__file__).resolve().parent / "assets"
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", type=Path, default=Path("data/daily"))
     parser.add_argument("--out", type=Path, default=Path("outputs"))
@@ -154,11 +155,16 @@ def main():
     )
     parser.add_argument("--keywords", nargs="+", default=[], help="Keywords to plot in the trend chart.")
     parser.add_argument("--keep-pronouns", action="store_true", help="Include pronouns in the analysis.")
-    parser.add_argument("--mask", type=Path, help="Word cloud mask image. White pixels are left empty.")
+    mask_options = parser.add_mutually_exclusive_group()
+    mask_options.add_argument(
+        "--mask", type=Path, default=config_dir / "baseball_mask.png",
+        help="Word cloud mask image (defaults to the baseball mask). White pixels are left empty.",
+    )
+    mask_options.add_argument("--no-mask", dest="mask", action="store_const", const=None,
+                              help="Generate rectangular word clouds without a mask.")
     args = parser.parse_args()
     if args.font is None or not args.font.is_file():
         parser.error("--font에 실제 한글 폰트 경로를 지정하세요.")
-    config_dir = Path(__file__).resolve().parent / "assets"
     from matplotlib import colormaps, pyplot as plt
     from matplotlib.colors import ListedColormap
     from matplotlib.font_manager import FontProperties
@@ -208,6 +214,10 @@ def main():
         print(f"분석 CSV 저장 완료 (기사 {sum(totals.values()):,}건) → {output_path}", flush=True)
 
     months = sorted(totals)
+    cloud_dir = args.out / "wordclouds"
+    if mask is None:
+        cloud_dir /= "no mask"
+    cloud_dir.mkdir(parents=True, exist_ok=True)
     for month in months:
         frequencies = counts[month]
         if frequencies:
@@ -219,7 +229,7 @@ def main():
                               background_color="white", random_state=WORDCLOUD_SEED,
                               colormap=ink_colors, mask=mask)
             cloud.generate_from_frequencies(dict(sorted(frequencies.items())))
-            cloud_path = args.out / f"wordcloud_{month}{mask_suffix}.png"
+            cloud_path = cloud_dir / f"wordcloud_{month}{mask_suffix}.png"
             cloud.to_file(str(cloud_path))
             print(f"{month} 워드클라우드 저장 완료 → {cloud_path}", flush=True)
 
@@ -247,7 +257,9 @@ def main():
     ax.legend(prop=FontProperties(fname=str(args.font)))
     fig.tight_layout()
     filename_keywords = "_".join(re.sub(r"[^\w-]+", "_", word) for word in keywords)
-    trends_path = args.out / f"keyword_trends_{filename_keywords}.png"
+    trends_dir = args.out / "keyword trends"
+    trends_dir.mkdir(exist_ok=True)
+    trends_path = trends_dir / f"keyword_trends_{filename_keywords}.png"
     fig.savefig(trends_path, dpi=150)
     plt.close(fig)
     print(f"키워드 추이 그래프 저장 완료 → {trends_path}", flush=True)
