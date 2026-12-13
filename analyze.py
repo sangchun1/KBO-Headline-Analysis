@@ -11,6 +11,11 @@ from tempfile import NamedTemporaryFile
 PREDICATES = {"VV", "VA", "VX", "VCP", "VCN", "XSV", "XSA"}
 SUFFIXES = {"XSN", "XSV", "XSA", "XSM"}
 WORDCLOUD_SEED = 42
+CLUB_NAMES = {
+    "KT", "삼성", "KIA", "LG", "두산", "SSG", "NC", "롯데", "한화", "키움",
+    "기아", "케이티", "엘지", "엔씨", "에스에스지", "라이온즈", "타이거즈",
+    "트윈스", "베어스", "랜더스", "다이노스", "자이언츠", "이글스", "히어로즈", "위즈",
+}
 MEDIA_SUFFIX = re.compile(
     r"(?:\s*\[(?:오!\s*쎈[^\[\]]*|(?:MD|SS|MK|SC)(?:\s*[가-힣][^\[\]]*)?|"
     r"스경\s*[xX]\s*현장|(?:잠실|대전|인천|광주|부산|대구|고척|수원|창원|울산|사직|문학)\s+현장)\])+\s*$"
@@ -154,6 +159,10 @@ def main():
         help="Exclude terms in assets/stopwords.txt (enabled by default).",
     )
     parser.add_argument("--keywords", nargs="+", default=[], help="Keywords to plot in the trend chart.")
+    parser.add_argument(
+        "--exclude-club-names", action="store_true",
+        help="Exclude KBO club names and aliases from word clouds only.",
+    )
     parser.add_argument("--keep-pronouns", action="store_true", help="Include pronouns in the analysis.")
     mask_options = parser.add_mutually_exclusive_group()
     mask_options.add_argument(
@@ -218,8 +227,11 @@ def main():
     if mask is None:
         cloud_dir /= "no mask"
     cloud_dir.mkdir(parents=True, exist_ok=True)
+    club_suffix = "_no_clubs" if args.exclude_club_names else ""
     for month in months:
         frequencies = counts[month]
+        if args.exclude_club_names:
+            frequencies = {word: count for word, count in frequencies.items() if word not in CLUB_NAMES}
         if frequencies:
             print(f"{month} 워드클라우드 생성 시작 (키워드 {len(frequencies):,}개)", flush=True)
             palette = colormaps[month_colormaps[month[-2:]]]
@@ -229,7 +241,7 @@ def main():
                               background_color="white", random_state=WORDCLOUD_SEED,
                               colormap=ink_colors, mask=mask)
             cloud.generate_from_frequencies(dict(sorted(frequencies.items())))
-            cloud_path = cloud_dir / f"wordcloud_{month}{mask_suffix}.png"
+            cloud_path = cloud_dir / f"wordcloud_{month}{mask_suffix}{club_suffix}.png"
             cloud.to_file(str(cloud_path))
             print(f"{month} 워드클라우드 저장 완료 → {cloud_path}", flush=True)
 
