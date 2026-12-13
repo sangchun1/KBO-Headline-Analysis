@@ -29,11 +29,13 @@ def get_terms(title, kiwi, stopwords, *, keep_pronouns=False):
     title = re.sub(r"^\s*(\[[^\]]+\]\s*)+", "", title)
     title = MEDIA_SUFFIX.sub("", title)
     title = SQUAD.sub(r"\1군", title)
+    # Keep roster levels like 1군 together and mark counts like 30G for removal.
     spans = [(match.start(), match.end(), "NNG") for match in SQUAD.finditer(title)]
     spans.extend((match.start(), match.end(), "SN") for match in NUMBER_WITH_UNIT.finditer(title))
     spans.sort()
     parts = []
     previous_end = -1
+    # Drop particles, endings, numbers, and tokens with no letters.
     for token in kiwi.tokenize(title, pretokenized=spans):
         tag = token.tag.split("-", 1)[0]
         adjacent = token.start == previous_end
@@ -48,12 +50,14 @@ def get_terms(title, kiwi, stopwords, *, keep_pronouns=False):
             continue
         if token.start == token.end:
             continue
+        # Join an affix to its stem only when the tokens touch in the title.
         if adjacent and parts and (tag in SUFFIXES or tag == "VCP" or parts[-1][1] == "XPN"):
             stem, _ = parts[-1]
             parts[-1] = (stem + token.form, tag)
         elif tag not in SUFFIXES:
             parts.append((token.form, tag))
 
+    # Count each normalized term once per headline.
     terms = {
         stem.upper() + ("다" if tag in PREDICATES else "")
         for stem, tag in parts
@@ -68,6 +72,7 @@ def analyze_headlines(args, parser, config_dir):
         parser.error("수집된 일별 CSV가 없습니다.")
     stopwords = set()
     if args.use_stopwords:
+        # Match the uppercase form used for Latin letters in saved keywords.
         stopwords_path = config_dir / "stopwords.txt"
         try:
             stopwords = {
@@ -83,6 +88,7 @@ def analyze_headlines(args, parser, config_dir):
     stopword_status = f"{len(stopwords):,}개 적용" if args.use_stopwords else "미적용"
     print(f"분석 시작 (CSV {file_count:,}개, 불용어 {stopword_status})", flush=True)
     kiwi = Kiwi()
+    # Deduplicate URLs across all daily files before counting by month.
     seen = set()
     totals = Counter()
     counts = defaultdict(Counter)
@@ -104,6 +110,7 @@ def analyze_headlines(args, parser, config_dir):
 
 
 def read_monthly_keywords(path):
+    # The CSV repeats the monthly article total on each keyword row.
     totals = Counter()
     counts = defaultdict(Counter)
     with path.open(encoding="utf-8-sig", newline="") as stream:
@@ -125,6 +132,7 @@ def read_monthly_keywords(path):
 
 
 def write_monthly_keywords(path, totals, counts, keywords):
+    # Write to a temporary file so an interrupted run leaves the old CSV intact.
     with NamedTemporaryFile(
         mode="w", encoding="utf-8-sig", newline="", dir=path.parent, delete=False
     ) as stream:
@@ -187,6 +195,7 @@ def main():
 
         try:
             with Image.open(args.mask) as image:
+                # WordCloud leaves white pixels empty.
                 mask = asarray(image.convert("L"))
         except OSError as error:
             parser.error(f"Unable to read mask from {args.mask} ({error})")
@@ -194,6 +203,7 @@ def main():
             parser.error(f"Mask {args.mask} has no area available for words.")
         mask_suffix = f"_{args.mask.stem}"
 
+    # The palette file assigns a color scheme to each calendar month.
     colormaps_path = config_dir / "wordcloud_colormaps.json"
     try:
         month_colormaps = json.loads(colormaps_path.read_text(encoding="utf-8-sig"))
@@ -209,6 +219,7 @@ def main():
 
     output_path = args.out / "monthly_keywords.csv"
     keywords = list(dict.fromkeys(word.upper() for word in args.keywords))
+    # Reuse the counts when regenerating figures.
     if output_path.exists():
         print(f"기존 CSV 사용, 기사 재분석 건너뜀 → {output_path}", flush=True)
         try:
@@ -231,6 +242,7 @@ def main():
     for month in months:
         frequencies = counts[month]
         if args.exclude_club_names:
+            # Keep club counts available for trend plots.
             frequencies = {word: count for word, count in frequencies.items() if word not in CLUB_NAMES}
         if frequencies:
             print(f"{month} 워드클라우드 생성 시작 (키워드 {len(frequencies):,}개)", flush=True)
@@ -256,11 +268,13 @@ def main():
     plt.close(fig)
     print(f"월별 기사 수 그래프 저장 완료 → {counts_path}", flush=True)
 
+    # The trend chart is generated only when keywords are requested.
     if not keywords:
         return
 
     print(f"키워드 추이 그래프 생성 시작 (키워드 {len(keywords):,}개)", flush=True)
     fig, ax = plt.subplots(figsize=(10, 4))
+    # Divide by each month's article count to compare months of different sizes.
     for word in keywords:
         shares = [100 * counts[month][word] / totals[month] for month in months]
         ax.plot(months, shares, marker="o", label=word)
